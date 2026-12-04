@@ -66,4 +66,4 @@ Referências: https://github.com/RikkaApps/Shizuku-API ; https://developer.andro
 
 ## Limitações e relatos
 
-Consulte [achados técnicos](docs/TECHNICAL-FINDINGS.md) e [protocolo de testes](docs/TESTING.md). Não execute chamadas Binder em compilações não verificadas. Este projeto independente não é afiliado à Samsung. Não publique JARs de firmware, logs com dados pessoais ou chaves de assinatura. A licença do projeto deverá ser definida pela mantenedora antes da publicação.
+Consulte [achados técnicos](docs/TECHNICAL-FINDINGS.md) e [protocolo de testes](docs/TESTING.md). Não execute chamadas Binder em compilações não verificadas. Este projeto independente não é afiliado à Samsung. Não publique JARs de firmware, logs com dados pessoais ou chaves de assinatura. O código e a documentação originais deste projeto são disponibilizados sob a [licença MIT](LICENSE). As dependências de terceiros mantêm suas próprias licenças. O firmware e os componentes proprietários da Samsung não são distribuídos.
