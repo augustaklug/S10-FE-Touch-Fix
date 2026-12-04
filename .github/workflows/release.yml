@@ -1,0 +1,89 @@
+name: Signed release draft
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'augustaklug/S10-FE-Touch-Fix'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check tag matches app version
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Set up Android SDK and Gradle 8.9
+        run: bash scripts/ci-setup.sh
+      - name: Test firmware allowlist and translations
+        run: bash scripts/ci-test.sh
+      - name: Compile unsigned release APK
+        run: |
+          gradle --no-daemon :app:assembleRelease
+          mkdir -p release-input
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release-input/unsigned.apk
+          cp CHANGELOG.md release-input/CHANGELOG.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned-release-${{ github.run_id }}
+          path: release-input/
+          if-no-files-found: error
+          retention-days: 7
+  sign-and-draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: unsigned-release-${{ github.run_id }}
+          path: release-input
+      - name: Prepare signing tools
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          printf 'JAVA_HOME=%s\n' "$JAVA_HOME" >> "$GITHUB_ENV"
+          printf '%s\n' "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?Configure ANDROID_KEYSTORE_BASE64}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Configure ANDROID_KEYSTORE_PASSWORD}"
+          : "${ANDROID_KEY_ALIAS:?Configure ANDROID_KEY_ALIAS}"
+          : "${ANDROID_KEY_PASSWORD:?Configure ANDROID_KEY_PASSWORD}"
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/touchfix-sign.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$work/release.jks"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p release-output
+          apk="S10-FE-Touch-Fix-${GITHUB_REF_NAME}.apk"
+          "$tools/zipalign" -P 16 -f 4 release-input/unsigned.apk "$work/aligned.apk"
+          "$tools/apksigner" sign --ks "$work/release.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "release-output/$apk" "$work/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "release-output/$apk"
+          "$tools/zipalign" -c -P 16 4 "release-output/$apk"
+          (cd release-output && sha256sum "$apk" > SHA256SUMS.txt)
+      - name: Create unpublished draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "S10 FE Touch Fix $GITHUB_REF_NAME" --notes-file release-input/CHANGELOG.md "release-output/S10-FE-Touch-Fix-${GITHUB_REF_NAME}.apk" release-output/SHA256SUMS.txt

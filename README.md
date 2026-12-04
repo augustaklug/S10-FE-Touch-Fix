@@ -4,7 +4,7 @@
 
 English | [Português brasileiro](README.pt-BR.md)
 
-> v0.3.1 — functional on one tested device running Android 17. This is a preventive workaround, not a repair of the underlying hardware or driver. Long-term reliability and battery impact have not been quantified.
+> v0.4.0 — release candidate (English/Portuguese interface and automated builds). The previous v0.3.1 was functional on one tested device running Android 17; v0.4.0 still requires device testing. This is a preventive workaround, not a repair of the underlying hardware or driver. Long-term reliability and battery impact have not been quantified.
 
 ## The problem
 
@@ -36,7 +36,7 @@ The application uses a narrowly scoped Java Binder endpoint, checks the firmware
 
 ## Install and use
 
-The repository contains source code, not a signed release APK. Build it using the instructions below.
+Check [Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases) for a signed APK once a release is published. Until then, build from source using the instructions below.
 
 1. Confirm the exact model and firmware match the compatibility table. Enable Developer options and USB or wireless debugging.
 2. Install [Shizuku](https://github.com/RikkaApps/Shizuku/releases). Version 13.6.0.r1086.2650830c was used in our tests. Start it via ADB or wireless debugging using the instructions displayed by Shizuku; do not use root mode.
@@ -82,6 +82,10 @@ The app keeps rotating diagnostic logs locally and allows manual export. It does
 ## Limitations
 
 This application is unofficial and not affiliated with Samsung. It uses an undocumented, firmware-specific Samsung interface; an accepted Binder call is not proof that physical touch is working. Long-term stability, power usage and broader device compatibility remain open questions. Do not execute undocumented transactions on unknown firmware or share proprietary firmware binaries. Contact Samsung support for persistent hardware issues.
+
+## Automated builds and releases
+
+[Android CI](https://github.com/augustaklug/S10-FE-Touch-Fix/actions) builds debug and unsigned release APKs and tests the firmware allowlist and translations. Signed releases are prepared as drafts from version tags after the maintainer sets up signing secrets. See the [release guide](docs/RELEASING.md). The app follows the device language (Portuguese or English fallback).
 
 ## License
 

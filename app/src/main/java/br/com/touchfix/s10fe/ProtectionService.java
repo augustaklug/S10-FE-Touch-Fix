@@ -15,7 +15,9 @@ public final class ProtectionService extends Service {
     static final String START="br.com.touchfix.START", STOP="br.com.touchfix.STOP", RECOVER="br.com.touchfix.RECOVER";
     static final String CHANNEL="touch_protection";
     static volatile boolean running=false;
-    static volatile String status="Desativada",last="Nenhum comando nesta sessão";
+    static volatile String status=null,last=null;
+    static String displayStatus(Context context){String value=status;return value==null?context.getString(R.string.inactive):value;}
+    static String displayLast(Context context){String value=last;return value==null?context.getString(R.string.no_command):value;}
     static volatile long successes=0,failures=0,reconnections=0;
     private final TouchBinder binder=new TouchBinder();
     private HandlerThread thread;
@@ -36,7 +38,7 @@ public final class ProtectionService extends Service {
     private boolean screenOnly;
     private long interval=1000;
     private String previousStatus="";
-    private final Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName("br.com.touchfix.s10fe","br.com.touchfix.s10fe.TouchUserService")).processNameSuffix("touch_shell").daemon(false).version(4);
+    private final Shizuku.UserServiceArgs args=new Shizuku.UserServiceArgs(new ComponentName("br.com.touchfix.s10fe","br.com.touchfix.s10fe.TouchUserService")).processNameSuffix("touch_shell").daemon(false).version(5);
     private void schedule(long delay){worker.removeCallbacks(tick);if(active){nextDue=SystemClock.elapsedRealtime()+delay;worker.postDelayed(tick,delay);}}
     private void wake(){if(worker!=null)worker.post(()->{if(active)schedule(0);});}
     private void log(String s){DiagnosticLog.add(this,s);}
@@ -81,7 +83,7 @@ public final class ProtectionService extends Service {
         if(!active)return;
         disconnect();errors=0;attempts=Math.min(6,attempts+1);reconnections++;
         long delay=Math.min(60000L,1000L<<(attempts-1));retryAt=SystemClock.elapsedRealtime()+delay;
-        state("Reconectando — "+why+" ("+delay/1000+" s)");schedule(delay);
+        state(getString(R.string.reconnecting , why,delay/1000));schedule(delay);
     }
     private void connect(){
         ServiceConnection candidate=new ServiceConnection(){
@@ -89,11 +91,11 @@ public final class ProtectionService extends Service {
                 if(!active||connection!=this)return;
                 binder.connect(endpoint);deadline=0;errors=0;log("UserService conectado");schedule(0);
             });}
-            @Override public void onServiceDisconnected(ComponentName name){worker.post(()->{if(active&&connection==this)retry("UserService desconectado");});}
+            @Override public void onServiceDisconnected(ComponentName name){worker.post(()->{if(active&&connection==this)retry(getString(R.string.retry_disconnected));});}
         };
         connection=candidate;deadline=SystemClock.elapsedRealtime()+35000;
-        state("Conectando ao UserService");
-        try{Shizuku.bindUserService(args,candidate);}catch(RuntimeException e){failures++;last=e.toString();log("bind: "+last);retry("falha na conexão");return;}
+        state(getString(R.string.connecting));
+        try{Shizuku.bindUserService(args,candidate);}catch(RuntimeException e){failures++;last=e.toString();log("bind: "+last);retry(getString(R.string.retry_connection));return;}
         schedule(250);
     }
     private final Runnable tick=new Runnable(){public void run(){
@@ -101,32 +103,32 @@ public final class ProtectionService extends Service {
         long tickNow=SystemClock.elapsedRealtime();
         if(nextDue>0&&tickNow-nextDue>1500)log("Atraso do agendamento: "+(tickNow-nextDue)+" ms; "+powerState());
         updateCpu();
-        if(!TouchBinder.supported()){state("Firmware não validado");Config.enabled(ProtectionService.this,false);active=false;stopSelf();return;}
+        if(!TouchBinder.supported()){state(getString(R.string.firmware_unverified));Config.enabled(ProtectionService.this,false);active=false;stopSelf();return;}
         if(!TouchBinder.permitted()){
             if(connection!=null)disconnect();
-            state("Aguardando Shizuku ou autorização");schedule(5000);return;
+            state(getString(R.string.waiting));schedule(5000);return;
         }
         long now=SystemClock.elapsedRealtime();
         if(connection==null){if(now<retryAt){schedule(retryAt-now);return;}connect();return;}
         if(!binder.ready()){
-            if(deadline==0||now>=deadline){failures++;last=deadline==0?"UserService perdeu Binder":"Timeout de 35 s — verificar autorização Shizuku";log(last);retry("timeout UserService");}
+            if(deadline==0||now>=deadline){failures++;last=deadline==0?getString(R.string.binder_lost):getString(R.string.binder_timeout);log(last);retry(getString(R.string.retry_timeout));}
             else schedule(250);
             return;
         }
-        if(screenOnly&&!power.isInteractive()){state("Em espera — tela desligada");schedule(5000);return;}
+        if(screenOnly&&!power.isInteractive()){state(getString(R.string.screen_off));schedule(5000);return;}
         observeNotes();
         try{
             long before=SystemClock.elapsedRealtime();
             binder.setNoteMode(true);long accepted=SystemClock.elapsedRealtime();
             if(lastApplyElapsed>0){long gap=accepted-lastApplyElapsed;maxGap=Math.max(maxGap,gap);if(gap>Math.max(2000,interval*2+500))log("Intervalo entre aceites: "+gap+" ms; "+powerState());}
             lastApplyElapsed=accepted;successes++;errors=0;attempts=0;retryAt=0;
-            last=DateFormat.getDateTimeInstance().format(new Date())+" — shell UID 2000, retorno 1";
-            state("Ativa — comando aceito");
+            last=getString(R.string.accepted_result , DateFormat.getDateTimeInstance().format(new Date()));
+            state(getString(R.string.active));
             if(accepted-lastHeartbeat>=15000||lastHeartbeat==0){lastHeartbeat=accepted;log("Heartbeat: aceites="+successes+", erros="+failures+", maior intervalo="+maxGap+" ms, Binder="+(accepted-before)+" ms; "+powerState()+", CPU lock="+cpuLock.isHeld());maxGap=0;}
         }catch(Exception|LinkageError e){
             failures++;errors++;last=e.getClass().getSimpleName()+": "+e.getMessage();log("Falha Binder: "+last);Log.e("S10FETouchFix","Falha Binder",e);
-            if(errors>=3||!binder.ready()){retry("falhas Binder");return;}
-            state("Falha temporária — nova tentativa");
+            if(errors>=3||!binder.ready()){retry(getString(R.string.retry_binder));return;}
+            state(getString(R.string.temporary_failure));
         }
         schedule(notesForeground||SystemClock.elapsedRealtime()<burstUntil?Math.min(interval,250):interval);
     }};
@@ -139,12 +141,12 @@ public final class ProtectionService extends Service {
         else if(Intent.ACTION_POWER_CONNECTED.equals(action)||Intent.ACTION_POWER_DISCONNECTED.equals(action))burstUntil=SystemClock.elapsedRealtime()+3000;
         schedule(0);
     });}};
-    private final Shizuku.OnBinderDeadListener dead=()->{if(worker!=null)worker.post(()->{if(active){disconnect();state("Aguardando Shizuku — conexão perdida");schedule(1000);}});};
+    private final Shizuku.OnBinderDeadListener dead=()->{if(worker!=null)worker.post(()->{if(active){disconnect();state(getString(R.string.lost));schedule(1000);}});};
     private final Shizuku.OnBinderReceivedListener received=()->wake();
     private final Shizuku.OnRequestPermissionResultListener permission=(code,result)->wake();
     @Override public void onCreate(){
         super.onCreate();thread=new HandlerThread("TouchFixWorker");thread.start();worker=new Handler(thread.getLooper());power=getSystemService(PowerManager.class);cpuLock=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"TouchFix:Protection");cpuLock.setReferenceCounted(false);
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Proteção do touchscreen",NotificationManager.IMPORTANCE_LOW));
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,getString(R.string.channel),NotificationManager.IMPORTANCE_LOW));
         IntentFilter f=new IntentFilter();f.addAction(Intent.ACTION_SCREEN_ON);f.addAction(Intent.ACTION_SCREEN_OFF);f.addAction(Intent.ACTION_USER_PRESENT);f.addAction(Intent.ACTION_POWER_CONNECTED);f.addAction(Intent.ACTION_POWER_DISCONNECTED);f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);f.addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(screen,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(screen,f);
         Shizuku.addBinderDeadListener(dead);Shizuku.addBinderReceivedListenerSticky(received);Shizuku.addRequestPermissionResultListener(permission);
@@ -152,9 +154,9 @@ public final class ProtectionService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int id){
         String action=intent==null?START:intent.getAction();
         if(STOP.equals(action)){Config.enabled(this,false);active=false;stopSelf();return START_NOT_STICKY;}
-        if(!TouchBinder.supported()||!Config.enabled(this)){status="Desativada — firmware não validado ou proteção desligada";startForeground(41,notification());stopSelf();return START_NOT_STICKY;}
+        if(!TouchBinder.supported()||!Config.enabled(this)){status=getString(R.string.disabled_unverified);startForeground(41,notification());stopSelf();return START_NOT_STICKY;}
         boolean first=!active;active=true;running=true;
-        if(first){status="Iniciando proteção";successes=failures=reconnections=0;last="Nenhum comando nesta sessão";}
+        if(first){status=getString(R.string.starting);successes=failures=reconnections=0;last=null;}
         startForeground(41,notification());refreshTile();
         worker.post(()->{
             if(!active)return;screenOnly=Config.economy(this);interval=Config.interval(this);keepCpu=Config.keepCpu(this);notesBoost=Config.notesBoost(this);updateCpu();
@@ -169,10 +171,10 @@ public final class ProtectionService extends Service {
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),flags);
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,ProtectionService.class).setAction(STOP),flags);
         PendingIntent recover=PendingIntent.getActivity(this,2,new Intent(this,MainActivity.class).setAction(RECOVER),flags);
-        return new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_touch).setContentTitle("S10 FE Touch Fix").setContentText(status).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,"Recuperar",recover).build()).addAction(new Notification.Action.Builder(null,"Parar",stop).build()).build();
+        return new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_touch).setContentTitle("S10 FE Touch Fix").setContentText(displayStatus(this)).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).addAction(new Notification.Action.Builder(null,getString(R.string.action_recover),recover).build()).addAction(new Notification.Action.Builder(null,getString(R.string.action_stop),stop).build()).build();
     }
     @Override public void onDestroy(){
-        active=false;running=false;status="Desativada — reaplicação encerrada";
+        active=false;running=false;status=getString(R.string.stopped);
         Shizuku.removeBinderDeadListener(dead);Shizuku.removeBinderReceivedListener(received);Shizuku.removeRequestPermissionResultListener(permission);
         unregisterReceiver(screen);worker.removeCallbacksAndMessages(null);worker.post(()->{if(cpuLock!=null&&cpuLock.isHeld())cpuLock.release();disconnect();log("Sessão encerrada");});thread.quitSafely();
         stopForeground(STOP_FOREGROUND_REMOVE);refreshTile();super.onDestroy();

@@ -1,4 +1,6 @@
-# S10 FE Touch Fix — v0.3.1
+# S10 FE Touch Fix — v0.4.0
+
+Candidata à primeira release pública: interface em inglês e português conforme o idioma do dispositivo e automação de compilação. A v0.4.0 ainda precisa ser testada no tablet; os resultados físicos abaixo são da v0.3.1.
 
 [English](README.md) | Português brasileiro
 
@@ -67,3 +69,7 @@ Referências: https://github.com/RikkaApps/Shizuku-API ; https://developer.andro
 ## Limitações e relatos
 
 Consulte [achados técnicos](docs/TECHNICAL-FINDINGS.md) e [protocolo de testes](docs/TESTING.md). Não execute chamadas Binder em compilações não verificadas. Este projeto independente não é afiliado à Samsung. Não publique JARs de firmware, logs com dados pessoais ou chaves de assinatura. O código e a documentação originais deste projeto são disponibilizados sob a [licença MIT](LICENSE). As dependências de terceiros mantêm suas próprias licenças. O firmware e os componentes proprietários da Samsung não são distribuídos.
+
+## Compilação e releases automatizadas
+
+O [GitHub Actions](https://github.com/augustaklug/S10-FE-Touch-Fix/actions) compila os APKs e testa a allowlist e os recursos de tradução. A publicação assinada depende de uma chave permanente e é preparada como rascunho a partir de tags. Consulte o [guia de releases](docs/RELEASING.md). Quando a primeira release for publicada, o APK estará disponível em [Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases).

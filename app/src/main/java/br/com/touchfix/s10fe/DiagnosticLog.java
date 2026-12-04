@@ -22,7 +22,7 @@ final class DiagnosticLog {
         }catch(IOException e){Log.w("S10FETouchFix","Falha ao gravar histórico",e);}
     }
     static synchronized void export(Context c,OutputStream out)throws IOException{
-        out.write(("S10 FE Touch Fix 0.3.1\nModelo: "+Build.MODEL+"\nFirmware: "+Build.VERSION.INCREMENTAL+"\nBuild: "+Build.DISPLAY+"\n\n").getBytes(StandardCharsets.UTF_8));
+        out.write(("S10 FE Touch Fix 0.4.0\nModelo: "+Build.MODEL+"\nFirmware: "+Build.VERSION.INCREMENTAL+"\nBuild: "+Build.DISPLAY+"\n\n").getBytes(StandardCharsets.UTF_8));
         for(File f:new File[]{new File(c.getFilesDir(),"diagnostics.previous.log"),file(c)})if(f.exists())try(FileInputStream in=new FileInputStream(f)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}
     }
 }

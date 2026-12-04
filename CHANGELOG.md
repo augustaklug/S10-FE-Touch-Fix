@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — candidata à primeira release pública
+- Interface, estados do serviço, notificações e atalho em português e inglês; detalhes de diagnóstico de baixo nível podem permanecer em português.
+- GitHub Actions para teste e compilação; workflow de assinatura e release em rascunho a partir de tag.
+- versionCode 5 e UserService version 5. Mantém a allowlist e a chamada Samsung sem alterações.
+- Licença MIT. Testes de allowlist e recursos bilíngues aprovados localmente; compilação Android e validação física da v0.4.0 ainda pendentes.
+
 ## 0.3.1 — 2026-12-04 (validação funcional em um aparelho)
 - Permite SM-X520 / X520XXSBDZK3 (Android 17, OXM; CSC ativo EUX no aparelho testado) após retorno 1 e `set_note_mode,1:OK` via ADB.
 - Preserva X520ZCSBCZK2 e rejeita outras compilações/modelos.
