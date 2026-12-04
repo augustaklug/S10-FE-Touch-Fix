@@ -4,7 +4,9 @@
 
 English | [Português brasileiro](README.pt-BR.md)
 
-> v0.4.0 — release candidate (English/Portuguese interface and automated builds). The previous v0.3.1 was functional on one tested device running Android 17; v0.4.0 still requires device testing. This is a preventive workaround, not a repair of the underlying hardware or driver. Long-term reliability and battery impact have not been quantified.
+> **v0.4.0 — signed release candidate.** Automated compilation, compatibility tests, translation checks and APK signature verification have passed. A release draft was generated on December 4, 2026; publication and physical device testing of v0.4.0 are still pending. The previous v0.3.1 worked on one tested SM-X520 running Android 17. This is a preventive workaround, not a repair of the underlying hardware or driver. Long-term reliability and battery impact have not been quantified.
+
+[Releases / downloads](https://github.com/augustaklug/S10-FE-Touch-Fix/releases) · [Build and signing results](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47439814367) · [MIT License](LICENSE)
 
 ## The problem
 
@@ -36,11 +38,28 @@ The application uses a narrowly scoped Java Binder endpoint, checks the firmware
 
 ## Install and use
 
-Check [Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases) for a signed APK once a release is published. Until then, build from source using the instructions below.
+### Download the APK
+
+The first signed release draft has been generated. Once it is published, open [GitHub Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases) and expand **Assets** to download:
+
+- `S10-FE-Touch-Fix-v0.4.0.apk` — installable, signed Android application.
+- `SHA256SUMS.txt` — SHA-256 checksum for integrity verification.
+
+The draft is not publicly downloadable yet. Until publication, the source-build instructions below remain available. Do not download an APK from an untrusted mirror.
+
+To verify the downloaded APK in Windows PowerShell, run the following in the download directory and compare the result with the published checksum:
+
+```powershell
+Get-FileHash .\S10-FE-Touch-Fix-v0.4.0.apk -Algorithm SHA256
+```
+
+**Migrating from a debug build:** Android only accepts an in-place update signed with the same key. If you installed an earlier development APK with a different signature, export any diagnostic logs and record your settings, uninstall the old Touch Fix, then install the signed APK and authorize it again in Shizuku. Uninstalling deletes local app data. Future official updates will use the same release key.
+
+### First setup
 
 1. Confirm the exact model and firmware match the compatibility table. Enable Developer options and USB or wireless debugging.
 2. Install [Shizuku](https://github.com/RikkaApps/Shizuku/releases). Version 13.6.0.r1086.2650830c was used in our tests. Start it via ADB or wireless debugging using the instructions displayed by Shizuku; do not use root mode.
-3. Install and open Touch Fix. Grant its Shizuku authorization and allow notifications. Set battery usage for both apps to unrestricted if available.
+3. Install the downloaded APK (allow installation from that source if prompted), open Touch Fix, grant its Shizuku authorization and allow notifications. Set battery usage for both apps to unrestricted if available.
 4. Set the interval to **1 second**. Leave screen-off economy, experimental WakeLock and Notes boost disabled initially. Enable restart-on-boot if desired.
 5. Start protection and confirm the accepted-call counter increases. If touch has already stopped, use the physical power button to turn the screen off and on. Disconnect USB and test.
 
@@ -85,7 +104,18 @@ This application is unofficial and not affiliated with Samsung. It uses an undoc
 
 ## Automated builds and releases
 
-[Android CI](https://github.com/augustaklug/S10-FE-Touch-Fix/actions) builds debug and unsigned release APKs and tests the firmware allowlist and translations. Signed releases are prepared as drafts from version tags after the maintainer sets up signing secrets. See the [release guide](docs/RELEASING.md). The app follows the device language (Portuguese or English fallback).
+[Android CI](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/workflows/build.yml) builds debug and unsigned release APKs and tests the firmware allowlist and translations. The [signed release workflow](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/workflows/release.yml) signs with the project's permanent key, verifies the APK and generates a checksum and an unpublished release draft for each valid version tag.
+
+| Validation | v0.4.0 status |
+| --- | --- |
+| Automated Android build | [Passed](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47438868964) |
+| Compatibility and translation tests | Passed |
+| APK signing and verification | [Passed](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47439814367) |
+| Release draft creation | Passed |
+| Physical device validation of the signed APK | Pending |
+| Public release publication | Pending |
+
+See the [release guide](docs/RELEASING.md). The app follows the device language (Portuguese or English fallback). Automated checks do not exercise the physical touchscreen or establish battery life.
 
 ## License
 
