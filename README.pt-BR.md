@@ -1,6 +1,8 @@
 # S10 FE Touch Fix — v0.4.0
 
-Candidata à primeira release pública: interface em inglês e português conforme o idioma do dispositivo e automação de compilação. A v0.4.0 ainda precisa ser testada no tablet; os resultados físicos abaixo são da v0.3.1.
+**v0.4.0 — candidata assinada à primeira release pública.** A compilação automatizada, os testes de compatibilidade e tradução e a verificação da assinatura do APK foram aprovados. O rascunho da release foi gerado em 04/12/2026; a publicação e os testes físicos da v0.4.0 ainda estão pendentes. Os resultados físicos abaixo são da v0.3.1. A interface segue o idioma do dispositivo (português ou inglês como alternativa).
+
+[Releases / downloads](https://github.com/augustaklug/S10-FE-Touch-Fix/releases) · [Resultado da compilação assinada](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47439814367) · [Licença MIT](LICENSE)
 
 [English](README.md) | Português brasileiro
 
@@ -33,6 +35,25 @@ Aplicativo Android Java para um contorno de falha do touchscreen de um Galaxy Ta
 - Reforço Notes opcional: requer acesso de uso (Usage Access); consulta eventos de atividade, registra apenas transições relacionadas ao Notes, reduz intervalo para 250 ms enquanto o Notes está em primeiro plano e por 5 s após a saída detectada. Eventos podem atrasar; não intercepta o comando do Notes, não é garantia de prevenção.
 - Recuperar touchscreen: reaplica e orienta bloqueio/desbloqueio físico; não simula o botão de energia nem afirma recuperar um controlador congelado. Atalho Touch Fix nas configurações rápidas abre o app e alterna a proteção, inclusive se estiver aguardando Shizuku. Não é um atalho silencioso.
 - Trava de firmware mantida no cliente e no UserService: somente SM-X520 com `X520ZCSBCZK2` ou `X520XXSBDZK3` (esta última adicionada na v0.3.1 após teste real via ADB). Outros builds exigem validação independente.
+
+## Baixar e instalar o APK
+
+A primeira release assinada foi gerada como rascunho. Após a publicação, acesse [Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases), abra **Assets** e baixe:
+
+- `S10-FE-Touch-Fix-v0.4.0.apk` — aplicativo Android assinado.
+- `SHA256SUMS.txt` — hash SHA-256 para conferência de integridade.
+
+O rascunho ainda não está disponível publicamente. Até a publicação, é possível compilar a partir do código-fonte, conforme as instruções abaixo. Evite APKs de fontes não confiáveis.
+
+Para conferir a integridade do APK no PowerShell, execute na pasta do download e compare o resultado com o hash publicado:
+
+```powershell
+Get-FileHash .\S10-FE-Touch-Fix-v0.4.0.apk -Algorithm SHA256
+```
+
+**Migração da versão debug:** se o APK anterior foi assinado com outra chave, o Android não aceitará a atualização direta. Exporte os diagnósticos e anote as configurações, desinstale o Touch Fix anterior e instale o APK assinado. A desinstalação apaga os dados locais. Conceda novamente a autorização no Shizuku. As futuras releases oficiais utilizarão a mesma chave de assinatura.
+
+Abra o APK no tablet e permita a instalação por essa fonte, se solicitado. Em seguida, siga a configuração de uso abaixo.
 
 ## Uso diário
 
@@ -72,4 +93,15 @@ Consulte [achados técnicos](docs/TECHNICAL-FINDINGS.md) e [protocolo de testes]
 
 ## Compilação e releases automatizadas
 
-O [GitHub Actions](https://github.com/augustaklug/S10-FE-Touch-Fix/actions) compila os APKs e testa a allowlist e os recursos de tradução. A publicação assinada depende de uma chave permanente e é preparada como rascunho a partir de tags. Consulte o [guia de releases](docs/RELEASING.md). Quando a primeira release for publicada, o APK estará disponível em [Releases](https://github.com/augustaklug/S10-FE-Touch-Fix/releases).
+O [GitHub Actions](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/workflows/build.yml) compila os APKs e testa a allowlist e os recursos de tradução. O [workflow de release assinada](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/workflows/release.yml) utiliza a chave permanente do projeto, verifica o APK, calcula o SHA-256 e cria uma release em rascunho a partir de uma tag válida.
+
+| Validação | Situação da v0.4.0 |
+| --- | --- |
+| Compilação automatizada Android | [Aprovada](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47438868964) |
+| Testes de compatibilidade e tradução | Aprovados |
+| Assinatura e verificação do APK | [Aprovadas](https://github.com/augustaklug/S10-FE-Touch-Fix/actions/runs/47439814367) |
+| Criação da release em rascunho | Concluída |
+| Validação física do APK assinado no tablet | Pendente |
+| Publicação da release | Pendente |
+
+Consulte o [guia de releases](docs/RELEASING.md). Os testes automatizados não verificam o funcionamento físico do touchscreen nem medem o consumo de bateria.
