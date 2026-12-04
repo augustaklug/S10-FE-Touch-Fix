@@ -85,4 +85,4 @@ This application is unofficial and not affiliated with Samsung. It uses an undoc
 
 ## License
 
-License selection is pending maintainer approval. No open-source license is granted by this repository preparation alone.
+This project's original code and documentation are licensed under the [MIT License](LICENSE). Third-party dependencies remain under their respective licenses. Samsung firmware and proprietary components are not distributed.
