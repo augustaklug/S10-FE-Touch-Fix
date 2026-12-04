@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'br.com.touchfix.s10fe'
+    compileSdk 35
+    defaultConfig { applicationId 'br.com.touchfix.s10fe'; minSdk 30; targetSdk 35; versionCode 4; versionName '0.3.1' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
